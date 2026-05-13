@@ -55,5 +55,12 @@
   "packageManager": "pnpm@10.3.0",
   "engines": {
     "node": "20.x"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma"
+    ]
   }
 }
