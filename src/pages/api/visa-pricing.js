@@ -3,6 +3,13 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const getFallbackPricing = () => ({
+    success: true,
+    data: {
+      results: [],
+    },
+  });
+
   try {
     const { getAdminApiBase } = await import("@/utils/adminApiBase");
     const adminUrl = getAdminApiBase().replace(/\/+$/, "");
@@ -42,15 +49,10 @@ export default async function handler(req, res) {
       }
     }
 
-    return res
-      .status(502)
-      .json({
-        error: "Failed to fetch visa pricing",
-        status: lastStatus,
-        details: lastError,
-      });
+    console.warn("Visa pricing fallback used:", { status: lastStatus, details: lastError });
+    return res.status(200).json(getFallbackPricing());
   } catch (error) {
-    console.error("Error fetching visa pricing:", error);
-    return res.status(500).json({ error: "Failed to fetch visa pricing" });
+    console.warn("Visa pricing fallback used:", error?.message || error);
+    return res.status(200).json(getFallbackPricing());
   }
 }

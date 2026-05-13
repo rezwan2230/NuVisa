@@ -1,5 +1,25 @@
 import prisma from '@/lib/prisma';
 
+const getFallbackPopupContent = () => ({
+  mainHeading: '❤️ NEW CUSTOMER OFFER - £129 fee for your first visa',
+  subHeading: 'Auto-booking appointment',
+  offerPrice: '£129',
+  originalPrice: '£100',
+  continueButtonText: 'Continue',
+  lastQuestionButtonText: 'Check Required Documents',
+  imageUrl: '/image/popupnew.png',
+  conciergeTitle: 'Concierge Assistance',
+  conciergePrice: '£35',
+  conciergeOfferPrice: 'Free',
+  lastChanceText: 'Last chance (ends soon) Until {month} {year}!',
+  questions: [
+    { text: 'Status in United Kingdom', type: 'OPTIONS', options: ['UK BRP', 'UK ILR', 'UK BRC', 'UK Citizen'], order: 0 },
+    { text: 'Schengen visa refused during the past three years?', type: 'OPTIONS', options: ['Yes', 'No'], order: 1 },
+    { text: 'Main purpose of the journey', type: 'TEXT', options: [], order: 2 },
+    { text: 'Help us with your Phone Number', type: 'TEXT', options: [], order: 3 },
+  ],
+});
+
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
@@ -72,12 +92,10 @@ export default async function handler(req, res) {
 
       return res.status(200).json({ success: true, data: content });
     } catch (error) {
-      console.error("Error fetching popup content:", error);
-      const message = error instanceof Error ? error.message : 'Failed to fetch content';
-      return res.status(500).json({
-        success: false,
-        error: process.env.NODE_ENV === 'development' ? message : 'Failed to fetch content',
-      });
+      if (error?.name !== 'AbortError') {
+        console.warn('Popup content fallback used:', error?.message || error);
+      }
+      return res.status(200).json({ success: true, data: getFallbackPopupContent() });
     }
   } else {
     res.setHeader('Allow', ['GET']);

@@ -1,5 +1,9 @@
 import { getAdminApiBase } from '@/utils/adminApiBase';
 
+const DEFAULT_TIMEOUT_MS = 8000;
+
+const getFallbackContent = () => ({ success: true, data: null });
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -19,12 +23,18 @@ export default async function handler(req, res) {
     });
 
     const endpoint = params.toString() ? `?${params.toString()}` : '';
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+
     const response = await fetch(`${getAdminApiBase()}/api/occasion-content${endpoint}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
       },
+      signal: controller.signal,
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       throw new Error(`Admin panel responded with status: ${response.status}`);
@@ -33,7 +43,9 @@ export default async function handler(req, res) {
     const data = await response.json();
     return res.status(200).json(data);
   } catch (error) {
-    console.error('Error fetching occasion content:', error);
-    return res.status(500).json({ error: 'Failed to fetch occasion content' });
+    if (error?.name !== 'AbortError') {
+      console.warn('Occasion content fallback used:', error?.message || error);
+    }
+    return res.status(200).json(getFallbackContent());
   }
 }
