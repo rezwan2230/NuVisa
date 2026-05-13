@@ -27,6 +27,76 @@ function pushDataLayer(obj) {
   }
 }
 
+function getSessionStorage() {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+function hasTrackedOnce(key) {
+  const storage = getSessionStorage();
+  if (!storage || !key) return false;
+
+  try {
+    return storage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markTrackedOnce(key) {
+  const storage = getSessionStorage();
+  if (!storage || !key) return;
+
+  try {
+    storage.setItem(key, "1");
+  } catch {
+    // Ignore storage failures and still allow tracking to proceed.
+  }
+}
+
+export const GA4_EVENTS = {
+  pageView: "page_view",
+  addToCart: "add_to_cart",
+  beginCheckout: "begin_checkout",
+  addPaymentInfo: "add_payment_info",
+  purchase: "purchase",
+  applicationSubmit: "application_submit",
+  appointmentBooked: "appointment_booked",
+};
+
+export function trackEvent(eventName, eventData = {}, { clearEcommerce = false } = {}) {
+  fireGtag("event", eventName, eventData);
+
+  if (clearEcommerce) {
+    pushDataLayer({ ecommerce: null });
+  }
+
+  pushDataLayer({ event: eventName, ...eventData });
+}
+
+export function trackEventOnce(
+  eventName,
+  eventData = {},
+  { clearEcommerce = false, dedupeId = "" } = {}
+) {
+  const dedupeKey = dedupeId ? `ga4:${eventName}:${dedupeId}` : "";
+
+  if (dedupeKey && hasTrackedOnce(dedupeKey)) {
+    return false;
+  }
+
+  if (dedupeKey) {
+    markTrackedOnce(dedupeKey);
+  }
+
+  trackEvent(eventName, eventData, { clearEcommerce });
+  return true;
+}
+
 /**
  * Build a GA4-compatible item array from visa order data.
  */
@@ -87,6 +157,22 @@ function buildItems({
 // ---------------------------------------------------------------------------
 
 /**
+ * Fire `page_view`
+ * Call on initial app load and every client-side route change.
+ */
+export function trackPageView({
+  page_path = "/",
+  page_title = "",
+  page_location = "",
+} = {}) {
+  trackEvent(GA4_EVENTS.pageView, {
+    page_path,
+    page_title,
+    page_location,
+  });
+}
+
+/**
  * Fire `add_to_cart`
  * Call when the checkout page mounts / user views the order summary.
  */
@@ -107,10 +193,7 @@ export function trackAddToCart({
     items: buildItems({ country, travelers, visaFeePerTraveler, insurance, insuranceFeeTotal, coupon, discount }),
   };
 
-  fireGtag("event", "add_to_cart", eventData);
-
-  pushDataLayer({ ecommerce: null }); // clear previous ecommerce object
-  pushDataLayer({ event: "add_to_cart", ecommerce: eventData });
+  trackEvent(GA4_EVENTS.addToCart, { ecommerce: eventData }, { clearEcommerce: true });
 }
 
 /**
@@ -135,10 +218,7 @@ export function trackBeginCheckout({
     items: buildItems({ country, travelers, visaFeePerTraveler, insurance, insuranceFeeTotal, coupon, discount }),
   };
 
-  fireGtag("event", "begin_checkout", eventData);
-
-  pushDataLayer({ ecommerce: null });
-  pushDataLayer({ event: "begin_checkout", ecommerce: eventData });
+  trackEvent(GA4_EVENTS.beginCheckout, { ecommerce: eventData }, { clearEcommerce: true });
 }
 
 /**
@@ -156,6 +236,7 @@ export function trackAddPaymentInfo({
   discount,
   paymentType = "Credit Card",
   currency = "GBP",
+  dedupeId = "",
 }) {
   const eventData = {
     currency,
@@ -165,10 +246,10 @@ export function trackAddPaymentInfo({
     items: buildItems({ country, travelers, visaFeePerTraveler, insurance, insuranceFeeTotal, coupon, discount }),
   };
 
-  fireGtag("event", "add_payment_info", eventData);
-
-  pushDataLayer({ ecommerce: null });
-  pushDataLayer({ event: "add_payment_info", ecommerce: eventData });
+  trackEventOnce(GA4_EVENTS.addPaymentInfo, { ecommerce: eventData }, {
+    clearEcommerce: true,
+    dedupeId,
+  });
 }
 
 /**
@@ -189,6 +270,7 @@ export function trackPurchase({
   shipping = 0,
   customerType = "new",
   currency = "GBP",
+  dedupeId = transactionId,
 }) {
   const eventData = {
     transaction_id: transactionId || `TXN_${Date.now()}`,
@@ -201,8 +283,58 @@ export function trackPurchase({
     items: buildItems({ country, travelers, visaFeePerTraveler, insurance, insuranceFeeTotal, coupon, discount }),
   };
 
-  fireGtag("event", "purchase", eventData);
+  trackEventOnce(GA4_EVENTS.purchase, { ecommerce: eventData }, {
+    clearEcommerce: true,
+    dedupeId,
+  });
+}
 
-  pushDataLayer({ ecommerce: null });
-  pushDataLayer({ event: "purchase", ecommerce: eventData });
+/**
+ * Fire `application_submit`
+ * Call after the application status update succeeds.
+ */
+export function trackApplicationSubmit({
+  applicationId,
+  country,
+  travelers,
+  status = "submitted",
+  currency = "GBP",
+  dedupeId = applicationId,
+} = {}) {
+  trackEventOnce(GA4_EVENTS.applicationSubmit, {
+    application_id: applicationId || undefined,
+    country: country || undefined,
+    travelers: Number(travelers) || 1,
+    status,
+    currency,
+  }, {
+    dedupeId,
+  });
+}
+
+/**
+ * Fire `appointment_booked`
+ * Call after the appointment step is successfully saved.
+ */
+export function trackAppointmentBooked({
+  applicationId,
+  country,
+  travelers,
+  city,
+  slot,
+  dateRange,
+  currency = "GBP",
+  dedupeId = applicationId,
+} = {}) {
+  trackEventOnce(GA4_EVENTS.appointmentBooked, {
+    application_id: applicationId || undefined,
+    country: country || undefined,
+    travelers: Number(travelers) || 1,
+    appointment_city: city || undefined,
+    appointment_slot: slot || undefined,
+    appointment_date_range: dateRange || undefined,
+    currency,
+  }, {
+    dedupeId,
+  });
 }

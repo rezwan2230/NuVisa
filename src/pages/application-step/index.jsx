@@ -42,6 +42,7 @@ import { InsuranceStep } from "@/components/InsuranceStep";
 import { calculateDays } from "@/utils/calculateDays";
 import { useMemo } from "react";
 import { CheckCircle } from "lucide-react";
+import { trackApplicationSubmit, trackAppointmentBooked } from "@/lib/gtag";
 
 
 const MultiStepAccordion = () => {
@@ -1208,6 +1209,19 @@ const MultiStepAccordion = () => {
         await fetchApplicationById();
         const updatedApplication = response?.data?.data?.results?.application;
 
+        if (step?.stepType === "appointment" && stepData.appointmentData) {
+          const appointment = stepData.appointmentData.preference1 || {};
+          trackAppointmentBooked({
+            applicationId: applicationId,
+            country: parentVisaApplication?.country || "",
+            travelers: numberOfTravelers,
+            city: appointment.city || "",
+            slot: appointment.slot || "",
+            dateRange: appointment.dateRange || "",
+            currency: "GBP",
+          });
+        }
+
         if (updatedApplication?.travelersData) {
           try {
             updatedTravelersDataParsed = Array.isArray(
@@ -2055,6 +2069,14 @@ const MultiStepAccordion = () => {
           await updateVisaApplication(token, {
             id: parentVisaApplication.id,
             applicationStatus: "submitted",
+          });
+
+          trackApplicationSubmit({
+            applicationId: parentVisaApplication?.id,
+            country: parentVisaApplication?.country || "",
+            travelers: parentVisaApplication?.numberOfTravellers || totalTraveler || 1,
+            status: "submitted",
+            currency: "GBP",
           });
 
           if (parentVisaApplication?.id) {

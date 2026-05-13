@@ -2,9 +2,27 @@ import ToastProvider from "@/contexts/ToastContext";
 import ReduxProvider from "@/store/redux-provider";
 import "@/styles/globals.css";
 import { useEffect } from "react";
+import Router from "next/router";
+import { trackPageView } from "@/lib/gtag";
 
 export default function App({ Component, pageProps }) {
   useEffect(() => {
+    const handleRouteChange = (url) => {
+      trackPageView({
+        page_path: url,
+        page_title: typeof document !== 'undefined' ? document.title : "",
+        page_location: typeof window !== 'undefined' ? window.location.href : "",
+      });
+    };
+
+    handleRouteChange(
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}${window.location.hash}`
+        : "/"
+    );
+
+    Router.events.on("routeChangeComplete", handleRouteChange);
+
     // Initialize Stripe when the script loads (with error handling to prevent app crash)
     if (typeof window !== 'undefined') {
       const initStripe = () => {
@@ -41,10 +59,15 @@ export default function App({ Component, pageProps }) {
         }, 100);
         
         return () => {
+          Router.events.off("routeChangeComplete", handleRouteChange);
           window.removeEventListener('load', handleLoad);
           clearTimeout(timeoutId);
         };
       }
+
+      return () => {
+        Router.events.off("routeChangeComplete", handleRouteChange);
+      };
     }
   }, []);
 

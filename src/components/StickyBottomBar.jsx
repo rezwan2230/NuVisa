@@ -81,11 +81,8 @@ const [countryPricingList, setCountryPricingList] = useState([]);
   const visaFeePerTraveler = useMemo(() => {
     // Check if visaState has selected visa type data
     const hasVisaTypeData = visaState.selectedVisaType?.priceGBP || visaState.selectedVisaType?.price;
-    console.log("calculating visa fee per traveler, has visa type data:", hasVisaTypeData, "visaState selectedVisaType:", visaState.selectedVisaType);
     // If no visa type data, use API pricing from countryPricingList
     if (!hasVisaTypeData) {
-      // 
-      console.log(" falling back to items state for visa fee, ", items);
       // Fallback to items state (which is also updated from API)
       return items.find(item => item.id === 'schengen')?.currentPrice || 129;
     }
@@ -269,9 +266,7 @@ const [countryPricingList, setCountryPricingList] = useState([]);
             }))
             // find belgium item and select that one if it exists, otherwise take the first item
             const defaultCountry= "Belgium";
-            console.log(normalized)
           const defaultItem = normalized.find(item => item.country === defaultCountry);
-            console.log(" selected country and default", defaultItem, "Belgium");
             if (defaultItem) {
             setItems((prevItems) => {
               const otherItems = prevItems.filter(item => item.id !== 'schengen');
@@ -301,7 +296,6 @@ const [countryPricingList, setCountryPricingList] = useState([]);
 
 
     useEffect(() => {
-      console.log("country pricing list", countryPricingList)
     }, [countryPricingList])
 
 
@@ -371,9 +365,6 @@ const [countryPricingList, setCountryPricingList] = useState([]);
     const effectiveVisaFeePerTraveler = canUseReduxVisaFees
       ? reduxVisaFees / travelerCount
       : visaFeePerTraveler;
-
-    console.log("visa fee per traveler for discount calculation", effectiveVisaFeePerTraveler, "can use redux visa fees:", canUseReduxVisaFees, "redux visa fees:", reduxVisaFees, "traveler count:", travelerCount)
-    console.log("base discount" ,effectiveVisaFeePerTraveler);
     const baseDiscountedVisaFees = effectiveVisaFeePerTraveler * quantities.schengen;
     const baseDiscountedInsuranceFees = insuranceBaseFees;
     const baseDiscountedGiftCardFees = recommendedItems?.giftCard ? 159 * quantities.giftCard : 0;
@@ -598,7 +589,6 @@ useEffect(() => {
 }, [triggerElementId]);
 
 
-console.log("items", items)
   // Measure sticky bar height to offset drawer
   useEffect(() => {
     if (!isVisible) return;
@@ -631,7 +621,6 @@ console.log("items", items)
   }, [isDrawerOpen]);
 
   if (!isVisible) return null;
-  console.log(quantities)
   return (
     <>
     <div ref={barRef} className={`fixed bottom-0 left-0 right-0 z-[70] bg-[#1e1e27] ${isDrawerOpen ? 'shadow-none' : 'shadow-2xl'} animate-slide-up`}>

@@ -80,17 +80,14 @@ const CountryCardsSection = ({ specificCountries, image, id, occasionContent, oc
 
     const fetchDynamicSection = async () => {
       try {
-        const adminApiUrl = process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://localhost:3001';
-        console.log(`[DEBUG] Fetching from: ${adminApiUrl}/api/occasion-content`);
-
         // Fetch Occasion Content if this is the everyday-steals section
         if (id === 'everyday-steals') {
           // Add timestamp to bypass any browser/nextjs caching
-          const url = `${adminApiUrl}/api/occasion-content?t=${Date.now()}`;
-          const occRes = await fetch(url);
+          const occRes = await fetch(`/api/occasion-content?t=${Date.now()}`);
+          if (!occRes.ok) {
+            throw new Error(`Failed to fetch occasion content: ${occRes.status}`);
+          }
           const occResult = await occRes.json();
-
-          console.log("[DEBUG] Occasion Result:", occResult);
 
           if (occResult.success && occResult.data) {
             setDynamicSection(occResult.data);
@@ -99,14 +96,16 @@ const CountryCardsSection = ({ specificCountries, image, id, occasionContent, oc
               description: occResult.data.description
             });
             if (occResult.data.occasions && Array.isArray(occResult.data.occasions)) {
-              console.log("[DEBUG] Setting occasions:", occResult.data.occasions);
               setOccasions(occResult.data.occasions);
             }
           }
         }
         else {
           // Standard country section fetch
-          const res = await fetch(`${adminApiUrl}/api/country-section`);
+          const res = await fetch(`/api/country-section`);
+          if (!res.ok) {
+            throw new Error(`Failed to fetch country section: ${res.status}`);
+          }
           const result = await res.json();
           if (result.success && result.data) {
             setDynamicSection(result.data);

@@ -206,6 +206,7 @@ const StripeElementsCheckout = forwardRef(({
         totalValue: amount || 0,
         paymentType: "Credit Card",
         currency: "GBP",
+        dedupeId: paymentIntent?.id || "",
       });
 
       // Store the payment intent ID so payment-success can use it as the stripePaymentId

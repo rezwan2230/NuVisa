@@ -31,7 +31,7 @@ export default function Document() {
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
               gtag('config', '${GA4_ID}', {
-                page_path: window.location.pathname,
+                send_page_view: false,
               });
             `,
           }}

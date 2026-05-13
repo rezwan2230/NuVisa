@@ -7,7 +7,6 @@ import CalendarIcon from '../../assets/calendar.png';
 import flightsIcon from '../../assets/flights.png';
 import Image from "next/image";
 import { getDynamicMonthText } from "@/utils/getDynamicMonthText";
-import { getAdminApiBase } from "@/utils/adminApiBase";
 
 const Images = {
   CalenderIcon: CalendarIcon,
@@ -78,10 +77,9 @@ const AppDownloadPopup = () => {
   useEffect(() => {
     const fetchPopupContent = async () => {
       try {
-        const adminBase = getAdminApiBase();
         const [popupResponse, popupStateResponse] = await Promise.all([
-          fetch(`${adminBase}/api/popup-content?t=${Date.now()}`),
-          fetch(`${adminBase}/api/content?key=popup_state&t=${Date.now()}`),
+          fetch(`/api/popup-content?t=${Date.now()}`),
+          fetch(`/api/content?key=popup_state&t=${Date.now()}`),
         ]);
 
         const popupJson = popupResponse.ok ? await popupResponse.json() : null;
@@ -132,7 +130,6 @@ const AppDownloadPopup = () => {
       }
     };
     fetchPopupContent();
-    console.log("Popup content rendered");
   }, []);
 
   useEffect(() => {

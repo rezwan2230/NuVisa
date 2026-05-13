@@ -18,7 +18,6 @@ import Reviews from "@/components/Reviews";
 import VisaProcessSection from "@/components/home/VisaProcessSection";
 import DiscountTicket from "@/components/DiscountTicket";
 import { useState, useEffect, useRef } from "react";
-import { getAdminApiBase } from "@/utils/adminApiBase";
 import FAQSection from "@/components/Faqs";
 
 const defaultContactCards = {
@@ -106,10 +105,8 @@ const Index = () => {
   useEffect(() => {
     const fetchHomepageDynamicContent = async () => {
       try {
-        const adminBase = getAdminApiBase();
-
         const [contentRes] = await Promise.all([
-          fetch(`${adminBase}/api/content?t=${Date.now()}`),
+          fetch(`/api/content?t=${Date.now()}`),
         ]);
 
         if (contentRes.ok) {

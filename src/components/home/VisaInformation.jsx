@@ -13,7 +13,6 @@ import StickyBottomBar from "../StickyBottomBar";
 import submit from "../../../public/icons/submit.png";
 import { useKlarnaContent } from "../../hooks/useKlarnaContent";
 import { useProcessContent } from "../../hooks/useProcessContent";
-import { getAdminApiBase } from "@/utils/adminApiBase";
 
 const VisaInformation = () => {
   const { processContent, loading: processLoading } = useProcessContent();
@@ -73,8 +72,7 @@ const VisaInformation = () => {
   useEffect(() => {
     const fetchMoreToLove = async () => {
       try {
-        const adminBase = getAdminApiBase();
-        const response = await fetch(`${adminBase}/api/content?t=${Date.now()}`);
+        const response = await fetch(`/api/content?t=${Date.now()}`);
         if (!response.ok) return;
 
         const json = await response.json();
