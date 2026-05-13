@@ -38,8 +38,7 @@ export default async function handler(req, res) {
 
   // Return HTML success page instead of JSON for better UX
   const returnToParam = typeof req !== 'undefined' && req.query && req.query.returnTo ? String(req.query.returnTo) : '';
-  // Default redirect after verification when opened directly (no returnTo): send to /get-the-visa
-  const defaultRedirect = `${(process.env.NEXTAUTH_URL || '') ? process.env.NEXTAUTH_URL.replace(/\/$/, '') : ''}/get-the-visa`;
+  const safeReturnToHref = '/get-the-visa';
 
   const successPage = `
     <!DOCTYPE html>
@@ -123,7 +122,7 @@ export default async function handler(req, res) {
         <p>Your student email address has been verified:</p>
         <div class="email">${record.email}</div>
         <p>You can now close this window and return to NuVisa to complete your application with the student discount.</p>
-  <a href="${returnToParam ? returnToParam : '/get-the-visa'}" class="button">Return to NuVisa</a>
+  <a href="${safeReturnToHref}" class="button">Return to NuVisa</a>
       </div>
       <script>
         // Store a client-side flag so returning users see their verified state on the site
@@ -150,9 +149,20 @@ export default async function handler(req, res) {
           // ignore
         }
 
-        // Auto-close after a short delay if opened in popup, otherwise redirect to returnTo if provided
+        // Auto-close after a short delay if opened in popup, otherwise redirect within the same origin.
         const returnTo = ${returnToParam ? JSON.stringify(returnToParam) : 'null'};
-        const defaultRedirect = ${JSON.stringify(defaultRedirect)};
+        const defaultRedirect = '/get-the-visa';
+        const normalizeRedirect = (value) => {
+          try {
+            const url = new URL(value, window.location.origin);
+            if (url.origin === window.location.origin) {
+              return (url.pathname + url.search + url.hash) || '/get-the-visa';
+            }
+          } catch (e) {
+            // ignore invalid values
+          }
+          return '/get-the-visa';
+        };
         if (window.opener) {
           setTimeout(() => {
             window.close();
@@ -160,7 +170,7 @@ export default async function handler(req, res) {
         } else if (returnTo) {
           // Redirect the top window to the provided returnTo
           setTimeout(() => {
-            try { window.location.href = returnTo; } catch (e) { /* ignore */ }
+            try { window.location.href = normalizeRedirect(returnTo); } catch (e) { /* ignore */ }
           }, 1200);
         } else {
           // No returnTo - redirect to default "get-the-visa" page
